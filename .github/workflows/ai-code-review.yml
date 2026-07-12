@@ -1,0 +1,40 @@
+name: AI Code Review
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+permissions:
+  contents: read
+  pull-requests: write
+  checks: write
+concurrency:
+  group: ai-review-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+jobs:
+  ai-review:
+    name: AI Review
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Detect hotfix advisory mode
+        id: mode
+        run: |
+          if [[ "${{ github.head_ref }}" == hotfix/* ]]; then
+            echo "advisory=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "advisory=false" >> "$GITHUB_OUTPUT"
+          fi
+      - name: AI code review (rules-only pilot)
+        id: review
+        uses: abhisharma30/ai-code-review@v1
+        continue-on-error: true
+        with:
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          provider: none
+          config-path: .ai-review.yaml
+          base-sha: ${{ github.event.pull_request.base.sha }}
+          head-sha: ${{ github.event.pull_request.head.sha }}
+          fail-on: error
+          post-comments: 'true'
+          advisory: ${{ steps.mode.outputs.advisory }}

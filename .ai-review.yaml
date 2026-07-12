@@ -1,0 +1,11 @@
+version: 1
+extends:
+  - frontend-base
+  - react-next
+product_context: |
+  incident-dashboard — React pilot for ai-code-review action test.
+gate:
+  check_name: AI Review
+  fail_on: error
+  advisory_branch_patterns: ['hotfix/**', 'hotfix/*']
+custom_rules: []
